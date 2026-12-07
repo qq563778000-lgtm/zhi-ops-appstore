@@ -1,0 +1,19 @@
+services:
+  redis-commander-XnlR:
+    container_name: ${CONTAINER_NAME}
+    environment:
+      - REDIS_HOSTS=zhiops:${PANEL_DB_HOST}:6379:${REDIS_DB}:${PANEL_REDIS_ROOT_PASSWORD}
+      - HTTP_USER=${COMMANDER_ADMIN}
+      - HTTP_PASSWORD=${COMMANDER_PASSWORD}
+    hostname: redis-commander
+    image: rediscommander/redis-commander:latest
+    labels:
+      createdBy: "Apps"
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8081
+    restart: always
+networks:
+  zhiops-network:
+    external: true

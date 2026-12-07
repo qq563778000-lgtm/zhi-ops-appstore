@@ -1,0 +1,16 @@
+services:
+  qinglong:
+    image: whyour/qinglong:2.24.0-debian
+    container_name: ${CONTAINER_NAME}
+    networks:
+      - zhiops-network
+    volumes:
+      - ./data:/ql/data
+    ports:
+      - "${PANEL_APP_PORT_HTTP}:5700"
+    restart: always
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

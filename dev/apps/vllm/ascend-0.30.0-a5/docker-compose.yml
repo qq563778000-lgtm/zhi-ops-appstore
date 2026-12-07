@@ -1,0 +1,32 @@
+services:
+  vllm:
+    image: ${IMAGE:-quay.io/ascend/vllm-ascend:v0.30.0-a5}
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    network_mode: host
+    devices:
+      - /dev/davinci0:/dev/davinci0
+      - /dev/davinci_manager:/dev/davinci_manager
+      - /dev/hisi_hdc:/dev/hisi_hdc
+    volumes:
+      - ${MODEL_DIR}/:/models/${MODEL_NAME}
+      - /root/.cache:/root/.cache
+      - /usr/local/dcmi:/usr/local/dcmi
+      - /usr/local/bin/npu-smi:/usr/local/bin/npu-smi
+      - /usr/local/Ascend/driver/tools/hccn_tool:/usr/local/Ascend/driver/tools/hccn_tool
+      - /usr/local/Ascend/driver/lib64/:/usr/local/Ascend/driver/lib64/
+      - /usr/local/Ascend/driver/version.info:/usr/local/Ascend/driver/version.info
+      - /etc/ascend_install.info:/etc/ascend_install.info
+    environment:
+      - ASCEND_RT_VISIBLE_DEVICES=${ASCEND_RT_VISIBLE_DEVICES}
+    shm_size: 32g
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:8000/health || exit 1"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 600s
+    command:
+      - /bin/bash
+      - -lc
+      - exec vllm serve ${START_COMMAND}

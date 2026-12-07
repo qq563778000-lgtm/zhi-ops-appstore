@@ -1,0 +1,14 @@
+services:
+  web-check:
+    container_name: ${CONTAINER_NAME}
+    image: lissy93/web-check:2.4.7
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:3000
+    labels:  
+      createdBy: "Apps"
+networks:  
+  zhiops-network:  
+    external: true

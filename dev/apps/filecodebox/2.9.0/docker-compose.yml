@@ -1,0 +1,16 @@
+services:
+  filecodebox:
+    image: lanol/filecodebox:2.9.0
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - "${PANEL_APP_PORT_HTTP}:12345"
+    volumes:
+      - ./data:/app/data
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

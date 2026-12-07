@@ -1,0 +1,16 @@
+services:
+  dosgame:
+    container_name: ${CONTAINER_NAME}
+    image: firezmc/dosgame-web-docker:v3.9.6
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8090
+    volumes:
+      - ./data/games_storage:/games_storage
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

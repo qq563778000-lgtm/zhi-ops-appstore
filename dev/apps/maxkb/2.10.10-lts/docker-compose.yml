@@ -1,0 +1,16 @@
+services:
+  maxkb:
+    image: 1panel/maxkb:v2.10.10-lts
+    container_name: ${CONTAINER_NAME}
+    restart: unless-stopped
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8080
+    networks:
+      - zhiops-network
+    volumes:
+      - ./data:/opt/maxkb
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

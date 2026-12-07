@@ -1,0 +1,17 @@
+services:
+  kirara-agent:
+    container_name: ${CONTAINER_NAME}
+    image: lss233/kirara-agent-framework:v3.2.0
+    restart: always
+    networks:
+      - zhiops-network
+    volumes:
+      - ./data:/app/data
+    ports:
+      - "${PANEL_APP_PORT_HTTP}:8080"
+    labels:
+      createdBy: "Apps"
+
+networks:
+  zhiops-network:
+    external: true

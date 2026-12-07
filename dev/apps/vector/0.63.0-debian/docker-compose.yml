@@ -1,0 +1,17 @@
+services:
+  vector:
+    image: timberio/vector:0.63.0-debian
+    container_name: ${CONTAINER_NAME}
+    restart: unless-stopped
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8686
+    volumes:
+      - ./conf/vector.yaml:/etc/vector/vector.yaml:ro
+    labels:
+      createdBy: "Apps"
+
+networks:
+  zhiops-network:
+    external: true

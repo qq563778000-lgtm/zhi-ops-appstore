@@ -1,0 +1,16 @@
+services:
+  bitwarden:
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - "${PANEL_APP_PORT_HTTP}:80"
+    volumes:
+      - ./data:/data
+    image: vaultwarden/server:1.37.5-alpine
+    labels:  
+      createdBy: "Apps"
+networks:  
+  zhiops-network:  
+    external: true

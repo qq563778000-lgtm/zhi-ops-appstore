@@ -1,0 +1,18 @@
+services:
+  portainer-ce:
+    container_name: ${CONTAINER_NAME}
+    ports:
+        - ${PANEL_APP_PORT_HTTP}:9000
+        - ${PORT_API}:8000
+    restart: always
+    networks:
+      - zhiops-network
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock
+    image: portainer/portainer-ce:2.45.4-alpine
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

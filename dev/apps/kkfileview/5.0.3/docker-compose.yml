@@ -1,0 +1,16 @@
+services:
+  kkfileview:
+    container_name: ${CONTAINER_NAME}
+    image: registry.cn-hangzhou.aliyuncs.com/jeecgdocker/kkfileview:5.0.3
+    restart: always
+    environment:
+      KK_TRUST_HOST: ${KK_TRUST_HOST:-default}
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8012
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

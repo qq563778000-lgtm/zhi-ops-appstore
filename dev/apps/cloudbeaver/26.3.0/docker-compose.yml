@@ -1,0 +1,16 @@
+services:
+  cloudbeaver:
+    image: dbeaver/cloudbeaver:26.3.0
+    container_name: ${CONTAINER_NAME}
+    restart: unless-stopped
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8978
+    volumes:
+      - ./data:/opt/cloudbeaver/workspace
+    labels:  
+      createdBy: "Apps"
+networks:  
+  zhiops-network:  
+    external: true

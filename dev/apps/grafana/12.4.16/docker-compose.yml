@@ -1,0 +1,17 @@
+services:
+  grafana:
+    container_name: ${CONTAINER_NAME}
+    image: grafana/grafana:12.4.16
+    restart: always
+    user: '0'
+    networks:
+      - zhiops-network
+    ports:
+      - "${PANEL_APP_PORT_HTTP}:3000"
+    volumes:
+      - ./data:/var/lib/grafana
+    labels:  
+      createdBy: "Apps"
+networks:  
+  zhiops-network:  
+    external: true

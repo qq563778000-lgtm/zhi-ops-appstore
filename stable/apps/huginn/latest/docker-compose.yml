@@ -1,0 +1,16 @@
+services:
+  huginn:
+    image: ghcr.io/huginn/huginn:latest
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:3000
+    volumes:
+      - ./data:/var/lib/mysql
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true
