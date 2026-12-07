@@ -1,0 +1,16 @@
+services:
+  redpanda-console:
+    image: redpandadata/console:v3.15.0
+    restart: always
+    container_name: ${CONTAINER_NAME}
+    networks:
+      - zhiops-network
+    environment:
+      KAFKA_BROKERS: ${KAFKA_HOST}:9092
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:8080
+    labels:
+      createdBy: "Apps"
+networks:
+  zhiops-network:
+    external: true

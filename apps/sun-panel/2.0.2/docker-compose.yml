@@ -1,0 +1,18 @@
+services:
+  sun-panel:
+    image: hslr/sun-panel:2.0.2
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - ${PANEL_APP_PORT_HTTP}:3002
+    volumes:
+      - ./data/conf:/app/conf
+      - ./data/uploads:/app/uploads
+      - ./data/database:/app/database
+    labels:  
+      createdBy: "Apps"
+networks:  
+  zhiops-network:  
+    external: true

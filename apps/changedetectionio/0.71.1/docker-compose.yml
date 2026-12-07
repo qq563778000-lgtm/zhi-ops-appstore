@@ -1,0 +1,17 @@
+services:
+  changedetection:
+    container_name: ${CONTAINER_NAME}
+    restart: always
+    networks:
+      - zhiops-network
+    ports:
+      - "${PANEL_APP_PORT_HTTP}:5000"
+    volumes:
+      - "./data:/datastore"
+    image: dgtlmoon/changedetection.io:0.71.1
+    labels:  
+      createdBy: "Apps"
+
+networks:  
+  zhiops-network:  
+    external: true

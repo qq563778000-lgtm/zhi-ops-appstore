@@ -1,0 +1,455 @@
+#!/bin/bash
+
+export MC="-j$(nproc)"
+ERROR_CODE=0
+
+pear config-set php_ini '' || exit 1
+extension_dir=$(php -d display_errors=stderr -r 'echo ini_get("extension_dir");') || exit 1
+config_dir="${PHP_INI_DIR:-/usr/local/etc/php}/conf.d"
+if [ -z "$extension_dir" ]; then
+    echo "Unable to determine the PHP extension directory." >&2
+    exit 1
+fi
+mkdir -p -- "$extension_dir" "$config_dir" || exit 1
+
+echo
+echo "============================================"
+echo "PHP version               : ${PHP_VERSION}"
+echo "Install extensions        : $1"
+echo "============================================"
+echo
+
+installExtensionFromTgz()
+{
+    tgzName=$1
+    result=""
+    extensionName="${tgzName%%-*}"
+    shift 1
+    result=$@
+    mkdir /tmp/data/${tgzName}
+    tar -zxvf /tmp/data/${tgzName}.tgz -C /tmp/data/${tgzName} --strip-components=1
+    ( cd /tmp/data/${tgzName} && phpize && ./configure ${result} && make ${MC} && make install )
+
+    docker-php-ext-enable ${extensionName}
+}
+
+is_extension_installed() {
+    local extension=$1
+    local module=$extension
+    case "$extension" in
+        opcache) module="Zend OPcache" ;;
+        ionCube|ioncube|ioncube_loader) module="ionCube Loader" ;;
+        sg16|sourceguardian) module="SourceGuardian" ;;
+    esac
+    if php -m | grep -Fixq -- "$module"; then
+        echo "------ $extension is already installed ------"
+        return 0
+    else
+        return 1
+    fi
+}
+
+install_php_extensions() {
+     local extension=$1
+     install-php-extensions "$extension"
+     local check_name=$2
+     if [ -z "$check_name" ]; then
+         check_name=$extension
+     fi
+     if is_extension_installed "$check_name"; then
+        echo "------ install-php-extensions $extension succeeded ------"
+        return
+     fi
+    
+     echo "------ install-php-extensions $extension failed ------"
+     ERROR_CODE=1
+     return 1
+}
+
+pecl_install() {
+    local extension=$1
+    local module=${2:-$extension}
+    printf "\n" | pecl install "$extension"
+    docker-php-ext-enable "$module"
+    if is_extension_installed "$module"; then
+       echo "------ pecl install $extension succeeded ------"
+       return 0
+    fi
+    echo "------ pecl install $extension failed ------"
+    ERROR_CODE=1
+    return 1
+}
+
+docker_php_ext_install() {
+   local extension=$1
+   local check_name=$2
+   if [ -z "$check_name" ]; then
+       check_name=$extension
+   fi
+   docker-php-ext-install  $extension
+   if is_extension_installed "$check_name"; then
+      echo "------ docker-php-ext-install install $extension succeeded ------"
+      return  0
+   fi
+   echo "------ docker-php-ext-install install $extension failed------"
+   ERROR_CODE=1
+   return 1
+}
+
+install_extension_default() {
+    local extension=$1
+    printf "\n" | pecl install "$extension"
+    if [ $? -eq 0 ]; then
+       docker-php-ext-enable "$extension" || return 1
+       echo "------ pecl install $extension succeeded ------"
+    else
+       echo "------ pecl install $extension failed use docker-php-ext-install------"
+       docker-php-ext-install ${MC} "$extension"
+       if [ $? -eq 0 ]; then
+         echo "------ docker-php-ext-install install $extension succeeded ------"
+       else
+         echo "------ docker-php-ext-install install $extension failed use install-php-extensions------"
+         install-php-extensions "$extension"
+         if [ $? -eq 0 ]; then
+           echo "------ install-php-extensions $extension succeeded ------"
+         else
+           echo "------ install-php-extensions $extension failed ------"
+           ERROR_CODE=1
+         fi
+       fi
+    fi
+}
+
+
+install_msg() {
+    if [ $? -eq 0 ]; then
+        echo "------ install $1 succeeded ------"
+    else
+        echo "------ install $1 failed ------"
+        ERROR_CODE=1
+    fi
+}
+
+install_pdo_pgsql() {
+    apt-get update && apt-get install -y libpq-dev 
+    install_msg pdo_pgsql
+    docker-php-ext-install  pdo_pgsql
+}
+
+install_pdo_mysql() {
+    docker-php-ext-install pdo_mysql
+    install_msg pdo_mysql
+}
+
+install_yaf() {
+    pecl install yaf
+    install_msg yaf
+    docker-php-ext-enable yaf
+}
+
+install_imagick() {
+    apt-get update && apt-get install -y libmagickwand-dev
+    installExtensionFromTgz imagick-3.8.0
+    install_msg imagick
+}
+
+install_lz4() {
+    installExtensionFromTgz lz4-0.6.0
+    install_msg lz4
+}
+
+trim_extension() {
+    local extension=$1
+
+    extension="${extension#"${extension%%[![:space:]]*}"}"
+    extension="${extension%"${extension##*[![:space:]]}"}"
+
+    printf '%s' "$extension"
+}
+
+install_extension() {
+    local extension=$1
+    if [ -z "$extension" ]; then
+        return
+    fi
+    if is_extension_installed "$extension"; then
+        return
+    fi
+    
+    echo "------ install extension: $extension ------"
+    
+    if [ "$extension" = "gd" ]; then
+        echo -e '#!/bin/sh\nexec pkg-config "$@" freetype2' > /usr/local/bin/freetype-config && chmod +x /usr/local/bin/freetype-config
+        install_php_extensions gd
+    elif [ "$extension" = "memcache" ]; then
+        install-php-extensions memcache   
+    elif [ "$extension" = "yaf" ]; then
+        install_yaf   
+    elif [ "$extension" = "pdo_pgsql" ]; then
+        install_pdo_pgsql  
+    elif [ "$extension" = "lz4" ]; then
+        install_lz4
+    elif [ "$extension" = "pdo_mysql" ]; then
+        install_pdo_mysql
+    elif [ "$extension" = "yaml" ]; then
+        apt-get install -y libyaml-dev
+        pecl_install yaml
+    elif [ "$extension" = "mongodb" ]; then
+        apt-get install -y  libssl-dev
+        pecl_install mongodb
+    elif [ "$extension" = "mcrypt" ]; then
+        apt-get install -y libmcrypt-dev
+        pecl_install mcrypt
+    elif [ "$extension" = "ssh2" ]; then
+        apt-get install -y libssh2-1-dev libssh2-1
+        pecl_install ssh2
+    elif [ "$extension" = "rdkafka" ]; then
+        apt-get install -y librdkafka-dev
+        pecl_install rdkafka 
+    elif [ "$extension" = "varnish" ]; then
+        apt-get install -y  libvarnishapi-dev
+        pecl_install varnish
+    elif [ "$extension" = "protobuf" ]; then
+        pecl_install protobuf-3.12.4 protobuf
+    elif [ "$extension" = "bcmath" ]; then
+        docker_php_ext_install bcmath
+    elif [ "$extension" = "pcntl" ]; then
+        docker_php_ext_install pcntl
+    elif [ "$extension" = "shmop" ]; then
+        docker_php_ext_install shmop  
+    elif [ "$extension" = "gettext" ]; then
+        docker_php_ext_install gettext
+    elif [ "$extension" = "sockets" ]; then
+        docker_php_ext_install sockets
+    elif [ "$extension" = "sysvsem" ]; then
+        docker_php_ext_install sysvsem
+    elif [ "$extension" = "sysvmsg" ]; then
+        docker_php_ext_install sysvmsg
+    elif [ "$extension" = "opcache" ]; then
+        docker_php_ext_install opcache "Zend OPcache"
+    elif [ "$extension" = "mysqli" ]; then
+        install_php_extensions mysqli
+    elif [ "$extension" = "sysvshm" ]; then
+        docker_php_ext_install sysvshm
+    elif [ "$extension" = "calendar" ]; then
+        docker_php_ext_install calendar                                   
+    elif [ "$extension" = "sodium" ]; then
+        install_php_extensions sodium
+    elif [ "$extension" = "zip" ]; then
+        apt-get update && apt-get install -y  libzip-dev zip
+        docker_php_ext_install zip    
+    elif [ "$extension" = "memcached" ]; then
+        install_php_extensions memcached 
+    elif [ "$extension" = "igbinary" ]; then
+        pecl_install igbinary
+    elif [ "$extension" = "apcu" ]; then
+        pecl_install  apcu  
+    elif [ "$extension" = "redis" ]; then
+        install_php_extensions redis
+    elif [ "$extension" = "xdebug" ]; then
+        install_php_extensions xdebug
+    elif [ "$extension" = "imap" ]; then
+        install_php_extensions imap
+    elif [ "$extension" = "intl" ]; then
+        install_php_extensions intl
+    elif [ "$extension" = "swoole" ]; then
+        install_php_extensions swoole
+    elif [ "$extension" = "pgsql" ]; then
+        install_php_extensions pgsql
+    elif [ "$extension" = "curl" ]; then
+        install_php_extensions curl
+    elif [ "$extension" = "sg16" ]; then
+        install_php_extensions sourceguardian "SourceGuardian"
+    elif [ "$extension" = "snmp" ]; then
+        install_php_extensions snmp
+    elif [ "$extension" = "mbstring" ]; then
+        install_php_extensions mbstring
+    elif [ "$extension" = "pdo_firebird" ]; then
+        install_php_extensions pdo_firebird
+    elif [ "$extension" = "pdo_dblib" ]; then
+        install_php_extensions pdo_dblib
+    elif [ "$extension" = "pdo_oci" ]; then
+        install_php_extensions pdo_oci
+    elif [ "$extension" = "pdo_odbc" ]; then
+        install_php_extensions pdo_odbc
+    elif [ "$extension" = "oci8" ]; then
+        install_php_extensions oci8
+    elif [ "$extension" = "odbc" ]; then
+        install_php_extensions odbc
+    elif [ "$extension" = "soap" ]; then
+        install_php_extensions soap
+    elif [ "$extension" = "xsl" ]; then
+        install_php_extensions xsl
+    elif [ "$extension" = "xmlrpc" ]; then
+        install_php_extensions xmlrpc
+    elif [ "$extension" = "readline" ]; then
+        install_php_extensions readline
+    elif [ "$extension" = "snmp" ]; then
+        install_php_extensions snmp
+    elif [ "$extension" = "tidy" ]; then
+        install_php_extensions tidy
+    elif [ "$extension" = "gmp" ]; then
+        install_php_extensions gmp
+    elif [ "$extension" = "ldap" ]; then
+        install_php_extensions ldap
+    elif [ "$extension" = "imagick" ]; then
+        install_php_extensions imagick
+    elif [ "$extension" = "amqp" ]; then
+        install_php_extensions amqp
+    elif [ "$extension" = "zookeeper" ]; then
+        install_php_extensions zookeeper
+    elif [[ "$extension" == ionCube || "$extension" == ioncube || "$extension" == ioncube_loader ]]; then
+        install_php_extensions ioncube_loader "ionCube Loader"
+    elif [ "$extension" = "pdo_sqlsrv" ]; then  
+        install_php_extensions pdo_sqlsrv
+    elif [ "$extension" = "sqlsrv" ]; then  
+        install_php_extensions sqlsrv
+    elif [ "$extension" = "enchant" ]; then  
+        install_php_extensions enchant
+    elif [ "$extension" = "pspell" ]; then  
+        install_php_extensions pspell    
+    elif [ "$extension" = "bz2" ]; then  
+        install_php_extensions bz2
+    elif [ "$extension" = "smbclient" ]; then  
+        install_php_extensions smbclient
+    elif [ "$extension" = "event" ]; then  
+        install_php_extensions event
+    elif [ "$extension" = "zmq" ]; then
+        install_php_extensions zmq             
+    else 
+        install_extension_default "$extension"
+    fi 
+}
+
+install_extension_safely() (
+    local extension=$1
+    local installer=$2
+    local stage main_ini file target
+    local status=0
+    # Keep pending configuration on the same filesystem so it can be published without overwriting live files.
+    stage=$(mktemp -d "$config_dir/.install-ext.XXXXXXXX") || return 2
+    trap 'rm -rf -- "$stage"' EXIT
+    mkdir "$stage/conf.d" || return 2
+    main_ini=$(php -d display_errors=stderr -r 'echo php_ini_loaded_file();') || return 2
+    if [ -n "$main_ini" ]; then
+        cp -p -- "$main_ini" "$stage/php.ini" || return 2
+    fi
+
+    export PHPRC="$stage" PHP_INI_DIR="$stage"
+    export PHP_INI_SCAN_DIR="${PHP_INI_SCAN_DIR-$config_dir}:$stage/conf.d"
+    ERROR_CODE=0
+    "$installer" "$extension" || status=$?
+    if [[ "$extension" =~ ^[[:alnum:]_]+$ ]]; then
+        if ! is_extension_installed "$extension" >/dev/null; then
+            status=1
+        fi
+    fi
+    if [ "$status" -ne 0 ] || [ "$ERROR_CODE" -ne 0 ]; then
+        echo "------ install extension $extension failed ------"
+        return 1
+    fi
+
+    shopt -s nullglob
+    local staged_files=("$stage/conf.d/"*)
+    for file in "${staged_files[@]}"; do
+        target="$config_dir/${file##*/}"
+        [[ -f "$file" && ! -L "$file" ]] || return 2
+        # Some extensions reference a companion rules file in their ini.
+        if [[ "$file" == *.ini ]] && grep -Fq -- "$stage/conf.d/" "$file"; then
+            php -n -r '$s=file_get_contents($argv[1]); exit($s === false || file_put_contents($argv[1],str_replace($argv[2],$argv[3],$s)) === false ? 1 : 0);' -- "$file" "$stage/conf.d/" "$config_dir/" || return 2
+        fi
+        if [[ -e "$target" || -L "$target" ]]; then
+            if ! cmp -s -- "$file" "$target"; then
+                printf 'PHP configuration already exists: %s\n' "$target" >&2
+                return 1
+            fi
+        fi
+    done
+    for file in "${staged_files[@]}"; do
+        target="$config_dir/${file##*/}"
+        ln -T -- "$file" "$target" 2>/dev/null || cmp -s -- "$file" "$target" || return 2
+    done
+    return 0
+)
+
+install_extension_list() {
+    local extension_list=$1
+    local extension installer status
+    local has_redis=0
+    local has_igbinary=0
+    local has_msgpack=0
+    local extension_array=()
+    local extensions=()
+    local remaining_extensions=()
+
+    IFS=',' read -r -a extension_array <<< "$extension_list"
+
+    for extension in "${extension_array[@]}"; do
+        extension=$(trim_extension "$extension")
+        if [ -z "$extension" ]; then
+            continue
+        fi
+
+        extensions+=("$extension")
+        case "$extension" in
+            redis)
+                has_redis=1
+                ;;
+            msgpack)
+                has_msgpack=1
+                ;;
+            igbinary)
+                has_igbinary=1
+                ;;
+            *)
+                remaining_extensions+=("$extension")
+                ;;
+        esac
+    done
+
+    if [ $has_redis -eq 1 ]; then
+        # The installer enables Redis serializers based on the modules PHP has loaded.
+        extensions=("${remaining_extensions[@]}")
+        [ "$has_igbinary" -eq 0 ] || extensions+=(igbinary)
+        [ "$has_msgpack" -eq 0 ] || extensions+=(msgpack)
+        extensions+=(redis)
+    fi
+
+    for extension in "${extensions[@]}"; do
+        if [[ "$extension" == -* ]]; then
+            failed_extensions+=("$extension")
+            continue
+        fi
+        if is_extension_installed "$extension"; then
+            continue
+        fi
+        installer=install_extension
+        if [ "$has_redis" -eq 1 ] && [[ "$extension" == igbinary || "$extension" == msgpack ]]; then
+            installer=install_php_extensions
+        fi
+        status=0
+        install_extension_safely "$extension" "$installer" || status=$?
+        case "$status" in
+            0) ;;
+            1) failed_extensions+=("$extension") ;;
+            *) return "$status" ;;
+        esac
+    done
+}
+
+failed_extensions=()
+install_extension_list "$1" || exit 1
+docker-php-source delete || exit 1
+
+if [ "${#failed_extensions[@]}" -eq 0 ]; then
+    exit 0
+fi
+
+printf 'Failed PHP extensions: %s\n' "${failed_extensions[*]}"
+if [ "${2:-}" != "--allow-partial" ]; then
+    exit 1
+fi
+
+# Older panels and manual installs still receive a failure exit status unless they opt in.
+failures=$(php -n -r '$json = json_encode(array_slice($argv, 1)); if ($json === false) { exit(1); } echo $json;' -- "${failed_extensions[@]}") || exit 1
+printf '1PANEL_PHP_EXTENSION_FAILURES=%s\n' "$failures"

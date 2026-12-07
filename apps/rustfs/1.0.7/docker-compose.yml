@@ -1,0 +1,21 @@
+services:
+  rustfs:
+    image: rustfs/rustfs:1.0.7
+    container_name: ${CONTAINER_NAME}
+    ports:
+      - ${PANEL_APP_PORT_API}:9000
+      - ${PANEL_APP_PORT_HTTP}:9001
+    restart: always
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ACCESS_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_SECRET_KEY}
+      RUSTFS_CONSOLE_ENABLE: ${RUSTFS_CONSOLE_ENABLE}
+    volumes:
+      - ./data:/data
+    labels:
+      createdBy: "Apps"
+    networks:
+      - zhiops-network
+networks:
+  zhiops-network:
+    external: true

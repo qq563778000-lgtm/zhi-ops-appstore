@@ -1,0 +1,36 @@
+name: Watchtower
+tags:
+    - 实用工具
+title: 自动更新 Docker 容器基础镜像的工具
+description: 自动更新 Docker 容器基础镜像的工具
+additionalProperties:
+    key: watchtower
+    name: Watchtower
+    tags:
+        - Tool
+    shortDescZh: 自动更新 Docker 容器基础镜像的工具
+    shortDescEn: Tool to automatically update Docker container base images
+    type: tool
+    crossVersionUpdate: false
+    limit: 1
+    recommend: 0
+    batchInstallSupport: true
+    website: https://github.com/nicholas-fedor/watchtower
+    github: https://github.com/nicholas-fedor/watchtower
+    document: https://watchtower.nickfedor.com/
+    description:
+        en: Tool to automatically update Docker container base images
+        es-es: Herramienta para actualizar automáticamente las imágenes base de contenedores Docker
+        fa: 'ابزاری برای به روزرسانی خودکار image پایه کانتینرهای Docker'
+        zh: 自动更新 Docker 容器基础镜像的工具
+        zh-Hant: 自動更新 Docker 容器基礎鏡像的工具
+        ja: Docker コンテナのベースイメージを自動更新するツール
+        ms: Alat untuk mengemas kini imej asas kontena Docker secara automatik
+        pt-br: Ferramenta para atualizar automaticamente as imagens base dos contêineres Docker
+        ru: Инструмент для автоматического обновления базовых образов контейнеров Docker
+        ko: Docker 컨테이너 기본 이미지를 자동으로 업데이트하는 도구
+        tr: Docker konteyner temel imajlarini otomatik guncelleme araci
+    architectures:
+      - amd64
+      - arm64
+      - arm/v6

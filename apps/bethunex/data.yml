@@ -1,0 +1,34 @@
+name: Bethune X
+tags:
+  - 开发工具
+title: "Bethune X 数据库云管平台"
+description: "Bethune X 数据库云管平台"
+additionalProperties:
+  key: bethunex
+  name: Bethune X
+  tags:
+    - DevTool
+  shortDescZh: "Bethune X 数据库云管平台"
+  shortDescEn: "Bethune X Database Cloud Management Platform"
+  description:
+    en: "Bethune X Database Cloud Management Platform"
+    es-es: "Bethune X, plataforma de gestión de bases de datos en la nube"
+    ja: "Bethune X データベースクラウド管理プラットフォーム"
+    ms: "Bethune X, platform pengurusan pangkalan data berasaskan awan"
+    pt-br: "Bethune X, plataforma de gerenciamento de bancos de dados em nuvem"
+    ru: "Bethune X — облачная платформа управления базами данных"
+    ko: "Bethune X 데이터베이스 클라우드 관리 플랫폼"
+    zh-Hant: "Bethune X 資料庫雲端管理平台"
+    zh: "Bethune X 数据库云管平台"
+    tr: "Bethune X bulut tabanlı veritabanı yönetim platformu"
+  type: tool
+  crossVersionUpdate: false
+  limit: 1
+  recommend: 30
+  website: https://bethunex.enmotech.com/
+  github: ""
+  document: "https://bethunex.enmotech.com/docs"
+  memoryRequired: 16384
+  architectures:
+    - amd64
+    - arm64
