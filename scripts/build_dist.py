@@ -51,7 +51,11 @@ def normalize_form_fields(fields):
 
 def load_yaml(path):
     with open(path, "r", encoding="utf-8") as f:
-        return yaml.safe_load(f) or {}
+        text = f.read()
+    try:
+        return yaml.safe_load(text) or {}
+    except yaml.YAMLError:
+        return yaml.safe_load(text.replace("\t", "  ")) or {}
 
 
 def build_mode(root_dir, out_dir, mode, ts):
